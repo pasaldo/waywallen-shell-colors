@@ -20,6 +20,11 @@ color de `switchwall.sh` (`matugen` + `generate_colors_material.py` +
 Requisitos: end-4 / `ii` ya instalado y funcionando, Waywallen Flatpak
 (`org.waywallen.waywallen`) y las dependencias indicadas más abajo.
 
+El valor predeterminado del monitor es `DP-1`; el instalador no identifica
+automáticamente cuál considera principal cada usuario. Si el monitor donde
+Waywallen muestra el wallpaper tiene otro nombre, consulta la sección
+[Elegir el monitor](#elegir-el-monitor) para ajustar el arranque.
+
 ```bash
 curl -fsSL https://raw.githubusercontent.com/pasaldo/waywallen-shell-colors/main/install.sh | bash
 ```
@@ -93,15 +98,40 @@ Variables de entorno útiles:
 | `WAYWALLEN_DB` | `~/.var/app/org.waywallen.waywallen/data/waywallen/waywallen-v2.db` | Base SQLite de Waywallen |
 | `ILLOGICAL_IMPULSE_VIRTUAL_ENV` | `~/.local/state/quickshell/.venv` | Venv de end-4 con Pillow y materialyoucolor |
 
-Ejemplo para un monitor distinto:
+### Elegir el monitor
+
+El watcher **no detecta automáticamente el monitor principal**. Por defecto
+busca el monitor llamado `DP-1` y solo sigue el wallpaper de Waywallen que se
+presenta en ese monitor. Para elegir otro, averigua su nombre con:
 
 ```bash
-WAYWALLEN_SHELL_MONITOR=HDMI-A-1 ~/.config/hypr/custom/scripts/waywallen-shell-colors.sh apply-current
+hyprctl monitors
 ```
 
-El monitor se fija al lanzar el watcher; para cambiarlo de forma permanente,
-edita la línea añadida en `~/.config/hypr/custom/execs.lua` o exporta la
-variable antes de que arranque Hyprland.
+También puedes consultar los monitores que Waywallen reconoce:
+
+```bash
+flatpak run --command=waywallen-switch org.waywallen.waywallen --json display list
+```
+
+Usa el valor de `name` del monitor deseado. Para una prueba puntual o para
+aplicar la paleta actual en otro monitor:
+
+```bash
+WAYWALLEN_SHELL_MONITOR=HDMI-A-1 \
+  ~/.config/hypr/custom/scripts/waywallen-shell-colors.sh apply-current
+```
+
+Para que el watcher use ese monitor de forma permanente, edita
+`~/.config/hypr/custom/execs.lua` y cambia la línea que añadió el instalador:
+
+```lua
+hl.exec_cmd("WAYWALLEN_SHELL_MONITOR=HDMI-A-1 $HOME/.config/hypr/custom/scripts/waywallen-shell-colors.sh watch")
+```
+
+Después reinicia Hyprland o inicia de nuevo el watcher. Sustituye
+`HDMI-A-1` por el nombre real de tu monitor. Esta selección se hace por nombre,
+no por su índice ni por una detección automática de “pantalla principal”.
 
 ## Cómo funciona
 
@@ -200,7 +230,9 @@ waywallen-shell-colors/
   `background.wallpaperPath` hasta el siguiente cambio de wallpaper en
   Waywallen o hasta ejecutar `apply-current`.
 - La paleta se calcula para el wallpaper del monitor configurado (`DP-1` por
-  defecto); no se combinan varios monitores.
+  defecto). El monitor principal no se detecta automáticamente; se puede
+  seleccionar otro con `WAYWALLEN_SHELL_MONITOR` como se explica arriba. No se
+  combinan los wallpapers de varios monitores.
 - Si Waywallen usa una ubicación distinta para su base de datos, define
   `WAYWALLEN_DB`.
 - El proyecto no reinstala ni modifica end-4, Waywallen, Quickshell ni
